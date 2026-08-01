@@ -1,0 +1,107 @@
+# Apate Configuration
+#
+# Copy this file to config.toml and customize for your environment.
+# Secrets (AbuseIPDB key) can be set via the APATE_ABUSEIPDB_KEY env var.
+
+[general]
+# How long (seconds) to run the inflate phase before switching to monitor-only
+inflate_duration_seconds = 3600
+# Maximum concurrent async HTTP requests
+max_concurrency = 20
+
+[aggressor]
+# Enable the HTTP aggression engine
+enabled = true
+# Target requests per second (soft cap — bound by concurrency)
+requests_per_second = 10
+# Sites to hammer — Cloudflare-protected sites trigger managed challenges
+targets = [
+    "https://discord.com",
+    "https://medium.com",
+    "https://www.cloudflare.com",
+    "https://producthunt.com",
+]
+# Custom User-Agent header (empty = httpx default, which is a non-browser UA)
+user_agent = ""
+
+[waf_trigger]
+# Enable WAF-trigger payload requests
+enabled = true
+# How many WAF-trigger requests per minute
+requests_per_minute = 20
+# Sites with WAFs that will block attack-like payloads
+targets = [
+    "https://discord.com",
+    "https://medium.com",
+    "https://www.cloudflare.com",
+    "https://producthunt.com",
+    "https://stackoverflow.com",
+]
+# Payload categories to cycle through
+payload_categories = ["sqli", "xss", "path_traversal", "cmd_injection", "scanner_paths"]
+
+[port_knocker]
+# Enable port knocking (TCP connect without data)
+enabled = true
+# Ports to connect to
+ports = [22, 23, 25, 53, 80, 443, 445, 1433, 3306, 3389, 5432, 6379, 8080, 8443, 9200, 11211, 27017]
+# Target IP ranges (CIDR notation).
+# WARNING: Defaults are RFC 5737 documentation ranges — non-routable, safe for testing.
+# Replace with real routable ranges when running on a VPS for actual abuse inflation.
+# Common cloud/hosting ranges contain many monitored/honeypot hosts.
+target_ranges = [
+    "192.0.2.0/24",    # TEST-NET-1
+    "198.51.100.0/24", # TEST-NET-2
+    "203.0.113.0/24",  # TEST-NET-3
+]
+# Target knocks per minute
+knocks_per_minute = 30
+# Connection timeout in seconds
+connect_timeout_seconds = 2
+
+[checker]
+# Enable IP reputation polling
+enabled = true
+# AbuseIPDB API key — set via APATE_ABUSEIPDB_KEY env var instead of here
+abuseipdb_key = ""
+# How often to poll reputation databases (seconds)
+poll_interval_seconds = 300
+# DNSBL zones to query (suffix appended to reversed IP)
+dnsbl_zones = [
+    "zen.spamhaus.org",
+    "b.barracudacentral.org",
+    "bl.spamcop.net",
+    "dnsbl.sorbs.net",
+    "all.s5h.net",
+    "ubl.unsubscore.com",
+]
+
+[monitor]
+# Enable captcha/block detection monitor
+enabled = true
+# Sites to probe for captcha/block detection
+[[monitor.probe_targets]]
+url = "https://www.cloudflare.com"
+expected_status = 200
+expected_content = "Cloudflare"
+
+[[monitor.probe_targets]]
+url = "https://httpbin.org/ip"
+expected_status = 200
+expected_content = "origin"
+
+[[monitor.probe_targets]]
+url = "https://postman-echo.com/get"
+expected_status = 200
+expected_content = "url"
+
+# How often to probe (seconds)
+probe_interval_seconds = 60
+
+[output]
+# Event log file (JSON lines)
+log_file = "apate.log"
+# Final report file (JSON)
+report_file = "apate_report.json"
+# Also emit JSON lines to stdout
+json_lines = false
